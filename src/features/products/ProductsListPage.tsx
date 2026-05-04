@@ -109,12 +109,17 @@ export default function ProductsListPage() {
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm font-semibold">{formatMoney(p.price, currency, locale)}</p>
                       <p
-                        className={`text-xs ${low ? 'text-[var(--color-warning)]' : 'text-[var(--color-text-muted)]'}`}
+                        className={`text-lg font-semibold tabular-nums ${low ? 'text-[var(--color-warning)]' : ''}`}
                       >
-                        {p.stockQty} {p.unit}
-                        {low ? ' · low' : ''}
+                        {p.stockQty}
+                        <span className="ml-1 text-xs font-normal text-[var(--color-text-muted)]">
+                          {p.unit}
+                          {low ? ' · low' : ''}
+                        </span>
+                      </p>
+                      <p className="text-xs text-[var(--color-text-muted)]">
+                        {formatMoney(p.price, currency, locale)}
                       </p>
                     </div>
                   </Link>
