@@ -13,7 +13,7 @@ import { applyStockDelta } from '@/db/movements'
 import { findOrCreateProductByCode } from '@/db/products'
 import { useSettings, useSuppliers } from '@/db/hooks'
 import { newDocNumber, newId } from '@/lib/id'
-import { fromCents, formatMoney, toCents } from '@/lib/money'
+import { fromCents, formatMoney, getCurrencySymbol, toCents } from '@/lib/money'
 import type { IncomingLineItem, Product } from '@/db/schema'
 
 const Scanner = lazy(() => import('@/components/Scanner'))
@@ -51,6 +51,7 @@ export default function IncomingStockFormPage() {
 
   const currency = settings?.currency ?? 'USD'
   const locale = settings?.locale
+  const currencySymbol = settings?.currencySymbol || getCurrencySymbol(currency, locale)
   const total = lines.reduce((s, l) => s + lineTotal(l), 0)
 
   function addProduct(p: Product, opts: { isNew?: boolean } = {}) {
@@ -276,7 +277,7 @@ export default function IncomingStockFormPage() {
                       ×
                     </button>
                   </div>
-                  <div className="mt-2 grid grid-cols-3 gap-2">
+                  <div className="mt-2 grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1.4fr)] gap-2">
                     <Field label="Qty" htmlFor={`qty-${l.productId}`}>
                       <Input
                         id={`qty-${l.productId}`}
@@ -288,12 +289,13 @@ export default function IncomingStockFormPage() {
                     <Field label="Unit cost" htmlFor={`cost-${l.productId}`}>
                       <MoneyInput
                         id={`cost-${l.productId}`}
+                        symbol={currencySymbol}
                         value={l.unitCost}
                         onChange={(e) => patchLine(l.productId, { unitCost: e.target.value })}
                       />
                     </Field>
                     <Field label="Line total">
-                      <div className="flex h-11 items-center text-sm font-semibold">
+                      <div className="flex h-11 items-center justify-end text-right text-sm font-semibold">
                         {formatMoney(lineTotal(l), currency, locale)}
                       </div>
                     </Field>

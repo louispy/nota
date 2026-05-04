@@ -6,8 +6,9 @@ import Select from '@/components/ui/Select'
 import MoneyInput from '@/components/ui/MoneyInput'
 import Textarea from '@/components/ui/Textarea'
 import { db } from '@/db'
+import { useSettings } from '@/db/hooks'
 import { newId } from '@/lib/id'
-import { fromCents, toCents } from '@/lib/money'
+import { fromCents, getCurrencySymbol, toCents } from '@/lib/money'
 import { computeInvoiceStatus } from './status'
 import type { Invoice, PaymentMethod } from '@/db/schema'
 
@@ -18,6 +19,9 @@ interface PaymentDialogProps {
 }
 
 export default function PaymentDialog({ open, invoice, onClose }: PaymentDialogProps) {
+  const settings = useSettings()
+  const currencySymbol =
+    settings?.currencySymbol || getCurrencySymbol(settings?.currency, settings?.locale)
   const outstanding = Math.max(0, invoice.total - invoice.paidAmount)
   const [amount, setAmount] = useState(fromCents(outstanding).toString())
   const [method, setMethod] = useState<PaymentMethod>('cash')
@@ -82,6 +86,7 @@ export default function PaymentDialog({ open, invoice, onClose }: PaymentDialogP
         <Field label="Amount" htmlFor="amount">
           <MoneyInput
             id="amount"
+            symbol={currencySymbol}
             autoFocus
             value={amount}
             onChange={(e) => setAmount(e.target.value)}

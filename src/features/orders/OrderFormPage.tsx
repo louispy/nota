@@ -11,7 +11,7 @@ import { db } from '@/db'
 import { applyStockDelta } from '@/db/movements'
 import { useCustomers, useSettings } from '@/db/hooks'
 import { newDocNumber, newId } from '@/lib/id'
-import { fromCents, formatMoney, toCents } from '@/lib/money'
+import { fromCents, formatMoney, getCurrencySymbol, toCents } from '@/lib/money'
 import { calcTotals } from '@/lib/totals'
 import type { LineItem, Product } from '@/db/schema'
 
@@ -45,6 +45,7 @@ export default function OrderFormPage() {
 
   const currency = settings?.currency ?? 'USD'
   const locale = settings?.locale
+  const currencySymbol = settings?.currencySymbol || getCurrencySymbol(currency, locale)
 
   const totals = calcTotals(
     lines.map((l) => ({ lineTotal: lineTotalCents(l) })),
@@ -219,7 +220,7 @@ export default function OrderFormPage() {
                         ×
                       </button>
                     </div>
-                    <div className="mt-2 grid grid-cols-3 gap-2">
+                    <div className="mt-2 grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1.4fr)] gap-2">
                       <Field label="Qty" htmlFor={`qty-${l.productId}`}>
                         <Input
                           id={`qty-${l.productId}`}
@@ -232,6 +233,7 @@ export default function OrderFormPage() {
                       <Field label="Price" htmlFor={`price-${l.productId}`}>
                         <MoneyInput
                           id={`price-${l.productId}`}
+                          symbol={currencySymbol}
                           value={l.unitPrice}
                           onChange={(e) =>
                             patchLine(l.productId, { unitPrice: e.target.value })
@@ -239,7 +241,7 @@ export default function OrderFormPage() {
                         />
                       </Field>
                       <Field label="Line total">
-                        <div className="flex h-11 items-center text-sm font-semibold">
+                        <div className="flex h-11 items-center justify-end text-right text-sm font-semibold">
                           {formatMoney(lineTotalCents(l), currency, locale)}
                         </div>
                       </Field>
@@ -262,6 +264,7 @@ export default function OrderFormPage() {
             <Field label="Discount" htmlFor="discount">
               <MoneyInput
                 id="discount"
+                symbol={currencySymbol}
                 value={discount}
                 onChange={(e) => setDiscount(e.target.value)}
               />

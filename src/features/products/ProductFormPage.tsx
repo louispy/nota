@@ -12,9 +12,9 @@ import Select from '@/components/ui/Select'
 import MoneyInput from '@/components/ui/MoneyInput'
 import { db } from '@/db'
 import { applyStockDelta } from '@/db/movements'
-import { useStockMovementsForProduct } from '@/db/hooks'
+import { useSettings, useStockMovementsForProduct } from '@/db/hooks'
 import { newId } from '@/lib/id'
-import { toCents, fromCents } from '@/lib/money'
+import { toCents, fromCents, getCurrencySymbol } from '@/lib/money'
 import AdjustStockDialog from './AdjustStockDialog'
 
 const moneyString = z
@@ -56,6 +56,9 @@ export default function ProductFormPage() {
   const [skuError, setSkuError] = useState<string | null>(null)
   const [adjustOpen, setAdjustOpen] = useState(false)
 
+  const settings = useSettings()
+  const currencySymbol =
+    settings?.currencySymbol || getCurrencySymbol(settings?.currency, settings?.locale)
   const product = useLiveQuery(() => (isNew ? undefined : db.products.get(id!)), [id, isNew])
   const categories = useLiveQuery(() => db.categories.orderBy('name').toArray()) ?? []
   const movements = useStockMovementsForProduct(isNew ? undefined : id) ?? []
@@ -223,10 +226,20 @@ export default function ProductFormPage() {
           <h2 className="text-sm font-medium text-[var(--color-text-muted)]">Pricing</h2>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Sell price" htmlFor="price" error={errors.price?.message}>
-              <MoneyInput id="price" invalid={!!errors.price} {...register('price')} />
+              <MoneyInput
+                id="price"
+                symbol={currencySymbol}
+                invalid={!!errors.price}
+                {...register('price')}
+              />
             </Field>
             <Field label="Cost" htmlFor="cost" error={errors.cost?.message}>
-              <MoneyInput id="cost" invalid={!!errors.cost} {...register('cost')} />
+              <MoneyInput
+                id="cost"
+                symbol={currencySymbol}
+                invalid={!!errors.cost}
+                {...register('cost')}
+              />
             </Field>
           </div>
         </section>
