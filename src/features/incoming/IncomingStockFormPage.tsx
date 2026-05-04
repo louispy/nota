@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import PageHeader from '@/components/PageHeader'
 import Button from '@/components/ui/Button'
@@ -10,10 +10,13 @@ import ProductPicker from '@/components/ProductPicker'
 import PartyPicker from '@/components/PartyPicker'
 import { db } from '@/db'
 import { applyStockDelta } from '@/db/movements'
+import { findOrCreateProductByCode } from '@/db/products'
 import { useSettings, useSuppliers } from '@/db/hooks'
 import { newDocNumber, newId } from '@/lib/id'
 import { fromCents, formatMoney, toCents } from '@/lib/money'
 import type { IncomingLineItem, Product } from '@/db/schema'
+
+const Scanner = lazy(() => import('@/components/Scanner'))
 
 interface DraftLine {
   productId: string
@@ -22,6 +25,8 @@ interface DraftLine {
   unit: string
   qty: string
   unitCost: string
+  /** Tagged when this line's product was created on the fly via Quick add. */
+  isNew?: boolean
 }
 
 function lineTotal(line: DraftLine): number {
@@ -38,6 +43,9 @@ export default function IncomingStockFormPage() {
   const [lines, setLines] = useState<DraftLine[]>([])
   const [note, setNote] = useState('')
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [scanOpen, setScanOpen] = useState(false)
+  const [quickValue, setQuickValue] = useState('')
+  const [quickBusy, setQuickBusy] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
@@ -45,7 +53,7 @@ export default function IncomingStockFormPage() {
   const locale = settings?.locale
   const total = lines.reduce((s, l) => s + lineTotal(l), 0)
 
-  function addProduct(p: Product) {
+  function addProduct(p: Product, opts: { isNew?: boolean } = {}) {
     setLines((prev) => {
       const existing = prev.find((l) => l.productId === p.id)
       if (existing) {
@@ -62,9 +70,28 @@ export default function IncomingStockFormPage() {
           unit: p.unit,
           qty: '1',
           unitCost: fromCents(p.cost).toString(),
+          isNew: opts.isNew,
         },
       ]
     })
+  }
+
+  async function quickAdd(value: string, fromScanner = false) {
+    const v = value.trim()
+    if (!v) return
+    setErr(null)
+    setQuickBusy(true)
+    try {
+      const { product, created } = await findOrCreateProductByCode(v, {
+        isBarcode: fromScanner,
+      })
+      addProduct(product, { isNew: created })
+      setQuickValue('')
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Failed.')
+    } finally {
+      setQuickBusy(false)
+    }
   }
 
   function patchLine(productId: string, patch: Partial<DraftLine>) {
@@ -176,9 +203,40 @@ export default function IncomingStockFormPage() {
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-medium text-[var(--color-text-muted)]">Items</h2>
             <Button size="sm" variant="secondary" onClick={() => setPickerOpen(true)}>
-              + Add product
+              Browse
             </Button>
           </div>
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void quickAdd(quickValue)
+            }}
+          >
+            <Input
+              placeholder="Type or scan SKU / barcode"
+              autoComplete="off"
+              autoCapitalize="characters"
+              value={quickValue}
+              onChange={(e) => setQuickValue(e.target.value)}
+              disabled={quickBusy}
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setScanOpen(true)}
+              disabled={quickBusy}
+            >
+              Scan
+            </Button>
+            <Button type="submit" disabled={quickBusy || !quickValue.trim()}>
+              {quickBusy ? '…' : 'Add'}
+            </Button>
+          </form>
+          <p className="text-xs text-[var(--color-text-muted)]">
+            New SKU? It's created automatically with the SKU as its name. Edit the product later
+            from Stock to set price and unit.
+          </p>
           {lines.length === 0 ? (
             <p className="rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-center text-sm text-[var(--color-text-muted)]">
               No items yet.
@@ -192,7 +250,14 @@ export default function IncomingStockFormPage() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{l.name}</p>
+                      <div className="flex items-center gap-2">
+                        <p className="truncate text-sm font-medium">{l.name}</p>
+                        {l.isNew && (
+                          <span className="shrink-0 rounded bg-[var(--color-success)]/15 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-[var(--color-success)]">
+                            New
+                          </span>
+                        )}
+                      </div>
                       <p className="truncate text-xs text-[var(--color-text-muted)]">
                         {l.sku} · {l.unit}
                       </p>
@@ -262,9 +327,23 @@ export default function IncomingStockFormPage() {
 
       <ProductPicker
         open={pickerOpen}
-        onPick={addProduct}
+        onPick={(p, opts) => addProduct(p, { isNew: opts?.created })}
         onClose={() => setPickerOpen(false)}
+        allowCreate
       />
+
+      {scanOpen && (
+        <Suspense fallback={null}>
+          <Scanner
+            open={scanOpen}
+            onScan={(code) => {
+              setScanOpen(false)
+              void quickAdd(code, true)
+            }}
+            onClose={() => setScanOpen(false)}
+          />
+        </Suspense>
+      )}
     </>
   )
 }
