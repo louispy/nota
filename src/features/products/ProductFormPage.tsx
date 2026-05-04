@@ -9,26 +9,26 @@ import Button from '@/components/ui/Button'
 import Field from '@/components/ui/Field'
 import Input from '@/components/ui/Input'
 import Select from '@/components/ui/Select'
+import MoneyInput from '@/components/ui/MoneyInput'
 import { db } from '@/db'
+import { applyStockDelta } from '@/db/movements'
+import { useStockMovementsForProduct } from '@/db/hooks'
 import { newId } from '@/lib/id'
 import { toCents, fromCents } from '@/lib/money'
+import AdjustStockDialog from './AdjustStockDialog'
 
 const moneyString = z
   .string()
   .min(1, 'Required')
   .refine((s) => !Number.isNaN(Number(s)) && Number(s) >= 0, 'Must be a number ≥ 0')
 
-const schema = z.object({
+const baseSchema = z.object({
   name: z.string().min(1, 'Required'),
   sku: z.string().min(1, 'Required'),
   barcode: z.string().optional(),
   unit: z.string().min(1, 'Required'),
   price: moneyString,
   cost: moneyString,
-  stockQty: z
-    .string()
-    .min(1, 'Required')
-    .refine((s) => Number.isInteger(Number(s)) && Number(s) >= 0, 'Whole number ≥ 0'),
   lowStockThreshold: z
     .string()
     .optional()
@@ -40,24 +40,33 @@ const schema = z.object({
   archived: z.boolean(),
 })
 
-type FormValues = z.infer<typeof schema>
+const newSchema = baseSchema.extend({
+  initialStock: z
+    .string()
+    .min(1, 'Required')
+    .refine((s) => Number.isInteger(Number(s)) && Number(s) >= 0, 'Whole number ≥ 0'),
+})
+
+type NewFormValues = z.infer<typeof newSchema>
 
 export default function ProductFormPage() {
   const { id } = useParams<{ id: string }>()
   const isNew = !id || id === 'new'
   const navigate = useNavigate()
   const [skuError, setSkuError] = useState<string | null>(null)
+  const [adjustOpen, setAdjustOpen] = useState(false)
 
   const product = useLiveQuery(() => (isNew ? undefined : db.products.get(id!)), [id, isNew])
   const categories = useLiveQuery(() => db.categories.orderBy('name').toArray()) ?? []
+  const movements = useStockMovementsForProduct(isNew ? undefined : id) ?? []
 
   const {
     register,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting, isDirty },
-  } = useForm<FormValues>({
-    resolver: zodResolver(schema),
+  } = useForm<NewFormValues>({
+    resolver: zodResolver(isNew ? newSchema : baseSchema) as never,
     defaultValues: {
       name: '',
       sku: '',
@@ -65,7 +74,7 @@ export default function ProductFormPage() {
       unit: 'pcs',
       price: '0',
       cost: '0',
-      stockQty: '0',
+      initialStock: '0',
       lowStockThreshold: '',
       categoryId: '',
       archived: false,
@@ -81,7 +90,7 @@ export default function ProductFormPage() {
       unit: product.unit,
       price: fromCents(product.price).toString(),
       cost: fromCents(product.cost).toString(),
-      stockQty: product.stockQty.toString(),
+      initialStock: '0',
       lowStockThreshold:
         typeof product.lowStockThreshold === 'number' ? product.lowStockThreshold.toString() : '',
       categoryId: product.categoryId ?? '',
@@ -110,7 +119,6 @@ export default function ProductFormPage() {
       unit: v.unit.trim(),
       price: toCents(Number(v.price)),
       cost: toCents(Number(v.cost)),
-      stockQty: Number(v.stockQty),
       lowStockThreshold: v.lowStockThreshold ? Number(v.lowStockThreshold) : undefined,
       categoryId: v.categoryId || undefined,
       archived: v.archived,
@@ -118,7 +126,24 @@ export default function ProductFormPage() {
     }
 
     if (isNew) {
-      await db.products.add({ ...base, id: newId(), createdAt: now })
+      const initialQty = Number((v as NewFormValues).initialStock) || 0
+      const newProductId = newId()
+      await db.transaction('rw', db.products, db.stockMovements, async () => {
+        await db.products.add({
+          ...base,
+          id: newProductId,
+          createdAt: now,
+          stockQty: 0,
+        })
+        if (initialQty > 0) {
+          await applyStockDelta({
+            productId: newProductId,
+            qty: initialQty,
+            type: 'adjust',
+            note: 'Initial stock',
+          })
+        }
+      })
     } else {
       await db.products.update(id!, base)
     }
@@ -198,63 +223,118 @@ export default function ProductFormPage() {
           <h2 className="text-sm font-medium text-[var(--color-text-muted)]">Pricing</h2>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Sell price" htmlFor="price" error={errors.price?.message}>
-              <Input
-                id="price"
-                inputMode="decimal"
-                placeholder="0.00"
-                invalid={!!errors.price}
-                {...register('price')}
-              />
+              <MoneyInput id="price" invalid={!!errors.price} {...register('price')} />
             </Field>
             <Field label="Cost" htmlFor="cost" error={errors.cost?.message}>
-              <Input
-                id="cost"
-                inputMode="decimal"
-                placeholder="0.00"
-                invalid={!!errors.cost}
-                {...register('cost')}
-              />
+              <MoneyInput id="cost" invalid={!!errors.cost} {...register('cost')} />
             </Field>
           </div>
         </section>
 
         <section className="space-y-3">
           <h2 className="text-sm font-medium text-[var(--color-text-muted)]">Stock</h2>
-          <div className="grid grid-cols-2 gap-3">
-            <Field
-              label="On hand"
-              htmlFor="stockQty"
-              error={errors.stockQty?.message}
-              hint={isNew ? 'Initial stock' : 'Phase 4 will replace direct edit with audited adjustments'}
-            >
-              <Input
-                id="stockQty"
-                inputMode="numeric"
-                invalid={!!errors.stockQty}
-                {...register('stockQty')}
-              />
-            </Field>
-            <Field
-              label="Low-stock threshold"
-              htmlFor="lowStockThreshold"
-              hint="Optional"
-              error={errors.lowStockThreshold?.message}
-            >
-              <Input
-                id="lowStockThreshold"
-                inputMode="numeric"
-                invalid={!!errors.lowStockThreshold}
-                {...register('lowStockThreshold')}
-              />
-            </Field>
-          </div>
-          {!isNew && (
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" {...register('archived')} />
-              Archive (hide from active lists)
-            </label>
+          {isNew ? (
+            <div className="grid grid-cols-2 gap-3">
+              <Field
+                label="Initial stock"
+                htmlFor="initialStock"
+                error={(errors as Record<string, { message?: string }>).initialStock?.message}
+              >
+                <Input
+                  id="initialStock"
+                  inputMode="numeric"
+                  invalid={!!(errors as Record<string, unknown>).initialStock}
+                  {...register('initialStock')}
+                />
+              </Field>
+              <Field
+                label="Low-stock threshold"
+                htmlFor="lowStockThreshold"
+                hint="Optional"
+                error={errors.lowStockThreshold?.message}
+              >
+                <Input
+                  id="lowStockThreshold"
+                  inputMode="numeric"
+                  invalid={!!errors.lowStockThreshold}
+                  {...register('lowStockThreshold')}
+                />
+              </Field>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
+                <div>
+                  <p className="text-xs text-[var(--color-text-muted)]">On hand</p>
+                  <p className="text-lg font-semibold">
+                    {product?.stockQty} {product?.unit}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setAdjustOpen(true)}
+                >
+                  Adjust
+                </Button>
+              </div>
+              <Field
+                label="Low-stock threshold"
+                htmlFor="lowStockThreshold"
+                hint="Optional"
+                error={errors.lowStockThreshold?.message}
+              >
+                <Input
+                  id="lowStockThreshold"
+                  inputMode="numeric"
+                  invalid={!!errors.lowStockThreshold}
+                  {...register('lowStockThreshold')}
+                />
+              </Field>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" {...register('archived')} />
+                Archive (hide from active lists)
+              </label>
+            </div>
           )}
         </section>
+
+        {!isNew && movements.length > 0 && (
+          <section>
+            <h2 className="mb-2 text-sm font-medium text-[var(--color-text-muted)]">
+              Stock history
+            </h2>
+            <ul className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+              {movements.slice(0, 20).map((m, i) => (
+                <li
+                  key={m.id}
+                  className={`flex items-center justify-between gap-3 p-3 text-sm ${
+                    i === 0 ? '' : 'border-t border-[var(--color-border)]'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p className="font-medium capitalize">
+                      <span
+                        className={
+                          m.qty > 0 ? 'text-[var(--color-success)]' : 'text-[var(--color-warning)]'
+                        }
+                      >
+                        {m.qty > 0 ? `+${m.qty}` : m.qty}
+                      </span>{' '}
+                      <span className="text-[var(--color-text-muted)]">
+                        ({m.type}
+                        {m.note ? ` — ${m.note}` : ''})
+                      </span>
+                    </p>
+                    <p className="text-xs text-[var(--color-text-muted)]">
+                      {new Date(m.createdAt).toLocaleString()}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <div className="flex items-center justify-end gap-2 pt-2">
           {!isNew && (
@@ -276,6 +356,14 @@ export default function ProductFormPage() {
           </Button>
         </div>
       </form>
+
+      {!isNew && product && (
+        <AdjustStockDialog
+          open={adjustOpen}
+          product={product}
+          onClose={() => setAdjustOpen(false)}
+        />
+      )}
     </>
   )
 }

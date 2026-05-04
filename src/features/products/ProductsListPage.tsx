@@ -46,6 +46,12 @@ export default function ProductsListPage() {
         right={
           <>
             <Link
+              to="/stock/incoming"
+              className="text-sm text-[var(--color-text-muted)] hover:underline"
+            >
+              Receive
+            </Link>
+            <Link
               to="/stock/categories"
               className="text-sm text-[var(--color-text-muted)] hover:underline"
             >
