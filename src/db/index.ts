@@ -14,6 +14,7 @@ import type {
   Settings,
   PrintJob,
 } from './schema'
+import { seedDefaults } from './seed'
 
 export class NotaDB extends Dexie {
   products!: Table<Product, string>
@@ -47,6 +48,7 @@ export class NotaDB extends Dexie {
       settings: 'id',
       printJobs: 'id, refType, refId, profileId, status, createdAt',
     })
+    this.on('populate', (tx) => seedDefaults(tx))
   }
 }
 
