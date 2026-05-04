@@ -190,12 +190,17 @@ export default function IncomingStockFormPage() {
         }
       />
       <div className="mx-auto max-w-2xl space-y-4 px-4 py-4">
-        <Field label="Supplier" hint="Optional">
+        <Field label="Supplier" hint="Optional. Type to search or add a new one.">
           <PartyPicker
             parties={suppliers}
             selectedId={supplierId}
             onSelect={setSupplierId}
             placeholder="Pick supplier"
+            onCreate={async (name) => {
+              const newSupplierId = newId()
+              await db.suppliers.add({ id: newSupplierId, name, createdAt: Date.now() })
+              return { id: newSupplierId }
+            }}
           />
         </Field>
 

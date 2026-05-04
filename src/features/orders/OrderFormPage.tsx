@@ -168,13 +168,18 @@ export default function OrderFormPage() {
         }
       />
       <div className="mx-auto max-w-2xl space-y-4 px-4 py-4">
-        <Field label="Customer" hint="Optional">
+        <Field label="Customer" hint="Optional. Type to search or add a new one.">
           <PartyPicker
             parties={customers}
             selectedId={customerId}
             onSelect={setCustomerId}
             placeholder="Walk-in"
             noneLabel="— Walk-in —"
+            onCreate={async (name) => {
+              const newCustomerId = newId()
+              await db.customers.add({ id: newCustomerId, name, createdAt: Date.now() })
+              return { id: newCustomerId }
+            }}
           />
         </Field>
 
