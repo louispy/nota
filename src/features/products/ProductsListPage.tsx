@@ -1,0 +1,123 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useLiveQuery } from 'dexie-react-hooks'
+import PageHeader from '@/components/PageHeader'
+import Button from '@/components/ui/Button'
+import Input from '@/components/ui/Input'
+import { db } from '@/db'
+import { useSettings } from '@/db/hooks'
+import { formatMoney } from '@/lib/money'
+
+export default function ProductsListPage() {
+  const settings = useSettings()
+  const [query, setQuery] = useState('')
+  const [showArchived, setShowArchived] = useState(false)
+
+  const products =
+    useLiveQuery(
+      async () => {
+        const all = await db.products.orderBy('name').toArray()
+        return all.filter((p) => showArchived || !p.archived)
+      },
+      [showArchived],
+    ) ?? []
+
+  const categories = useLiveQuery(() => db.categories.toArray()) ?? []
+  const categoryName = (id?: string) => (id ? (categories.find((c) => c.id === id)?.name ?? '') : '')
+
+  const q = query.trim().toLowerCase()
+  const filtered = q
+    ? products.filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          p.sku.toLowerCase().includes(q) ||
+          (p.barcode?.toLowerCase().includes(q) ?? false),
+      )
+    : products
+
+  const currency = settings?.currency ?? 'USD'
+  const locale = settings?.locale
+
+  return (
+    <>
+      <PageHeader
+        title="Stock"
+        subtitle={`${filtered.length} product${filtered.length === 1 ? '' : 's'}`}
+        right={
+          <>
+            <Link
+              to="/stock/categories"
+              className="text-sm text-[var(--color-text-muted)] hover:underline"
+            >
+              Categories
+            </Link>
+            <Link to="/stock/products/new">
+              <Button size="sm">+ Add</Button>
+            </Link>
+          </>
+        }
+      />
+      <div className="mx-auto max-w-2xl space-y-3 px-4 py-4">
+        <Input
+          placeholder="Search by name, SKU, or barcode"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+
+        <label className="flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
+          <input
+            type="checkbox"
+            checked={showArchived}
+            onChange={(e) => setShowArchived(e.target.checked)}
+          />
+          Show archived
+        </label>
+
+        {filtered.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-center text-sm text-[var(--color-text-muted)]">
+            {q ? 'No matches.' : 'No products yet. Tap + Add to create one.'}
+          </p>
+        ) : (
+          <ul className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+            {filtered.map((p, i) => {
+              const low =
+                typeof p.lowStockThreshold === 'number' && p.stockQty <= p.lowStockThreshold
+              return (
+                <li key={p.id} className={i === 0 ? '' : 'border-t border-[var(--color-border)]'}>
+                  <Link
+                    to={`/stock/products/${p.id}`}
+                    className="flex items-center justify-between gap-3 p-3 hover:bg-[var(--color-surface-2)]"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <p className="truncate text-sm font-medium">{p.name}</p>
+                        {p.archived && (
+                          <span className="rounded bg-[var(--color-surface-2)] px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-[var(--color-text-muted)]">
+                            archived
+                          </span>
+                        )}
+                      </div>
+                      <p className="truncate text-xs text-[var(--color-text-muted)]">
+                        {p.sku}
+                        {categoryName(p.categoryId) ? ` · ${categoryName(p.categoryId)}` : ''}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-semibold">{formatMoney(p.price, currency, locale)}</p>
+                      <p
+                        className={`text-xs ${low ? 'text-[var(--color-warning)]' : 'text-[var(--color-text-muted)]'}`}
+                      >
+                        {p.stockQty} {p.unit}
+                        {low ? ' · low' : ''}
+                      </p>
+                    </div>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
+    </>
+  )
+}

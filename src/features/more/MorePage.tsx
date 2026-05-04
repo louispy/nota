@@ -17,9 +17,16 @@ const items: MoreItem[] = [
     available: true,
   },
   {
-    title: 'Customers & suppliers',
-    description: 'Phase 3: address book.',
-    available: false,
+    to: '/customers',
+    title: 'Customers',
+    description: 'Address book of buyers.',
+    available: true,
+  },
+  {
+    to: '/suppliers',
+    title: 'Suppliers',
+    description: 'Vendors you receive stock from.',
+    available: true,
   },
   {
     title: 'Templates',
