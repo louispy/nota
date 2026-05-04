@@ -6,6 +6,9 @@ import Button from '@/components/ui/Button'
 import { db } from '@/db'
 import { useCustomers, useSettings } from '@/db/hooks'
 import { formatMoney } from '@/lib/money'
+import { log } from '@/lib/log'
+import { buildInvoicePrintData } from '@/printing/data'
+import { getActiveTemplate } from '@/printing/templates'
 import PaymentDialog from './PaymentDialog'
 import type { InvoiceStatus } from '@/db/schema'
 
@@ -19,6 +22,8 @@ const statusBadge: Record<InvoiceStatus, { label: string; cls: string }> = {
 export default function InvoiceDetailPage() {
   const { id } = useParams<{ id: string }>()
   const [payOpen, setPayOpen] = useState(false)
+  const [printing, setPrinting] = useState(false)
+  const [printErr, setPrintErr] = useState<string | null>(null)
   const settings = useSettings()
   const customers = useCustomers() ?? []
   const invoice = useLiveQuery(() => (id ? db.invoices.get(id) : undefined), [id])
@@ -56,6 +61,82 @@ export default function InvoiceDetailPage() {
   const customer = customers.find((c) => c.id === invoice.customerId)
   const outstanding = Math.max(0, invoice.total - invoice.paidAmount)
   const badge = statusBadge[invoice.status]
+
+  async function printA4() {
+    if (!invoice || !settings) return
+    setPrinting(true)
+    setPrintErr(null)
+    try {
+      const template = await getActiveTemplate('a4', settings)
+      if (!template) throw new Error('No A4 template configured.')
+      const data = buildInvoicePrintData({ invoice, customer, settings, template })
+      const [{ renderA4Html }, { printHtmlViaIframe }] = await Promise.all([
+        import('@/printing/render-a4-html'),
+        import('@/printing/transport-a4-browser'),
+      ])
+      await printHtmlViaIframe(renderA4Html(data))
+    } catch (e) {
+      log.error('print', 'A4 print failed', e)
+      setPrintErr(e instanceof Error ? e.message : 'Print failed.')
+    } finally {
+      setPrinting(false)
+    }
+  }
+
+  async function printReceiptBt() {
+    if (!invoice || !settings) return
+    setPrinting(true)
+    setPrintErr(null)
+    try {
+      const template = await getActiveTemplate('receipt', settings)
+      if (!template) throw new Error('No receipt template configured.')
+      const profile = settings.defaultPrinterProfileId
+        ? await db.printerProfiles.get(settings.defaultPrinterProfileId)
+        : await db.printerProfiles.where('kind').equals('bt-58').first()
+      if (!profile || profile.kind === 'browser-a4') {
+        throw new Error('No Bluetooth printer profile selected. Set one in More → Printers.')
+      }
+      const data = buildInvoicePrintData({ invoice, customer, settings, template })
+      const [{ renderReceiptToEscPos }, { printViaBluetooth }] = await Promise.all([
+        import('@/printing/encoder'),
+        import('@/printing/transport-bluetooth'),
+      ])
+      await printViaBluetooth(renderReceiptToEscPos(data, profile), profile)
+    } catch (e) {
+      log.error('print', 'BT receipt print failed', e)
+      setPrintErr(e instanceof Error ? e.message : 'Print failed.')
+    } finally {
+      setPrinting(false)
+    }
+  }
+
+  async function shareReceipt() {
+    if (!invoice || !settings) return
+    setPrinting(true)
+    setPrintErr(null)
+    try {
+      const template = await getActiveTemplate('receipt', settings)
+      if (!template) throw new Error('No receipt template configured.')
+      const profile = settings.defaultPrinterProfileId
+        ? await db.printerProfiles.get(settings.defaultPrinterProfileId)
+        : undefined
+      const [{ renderReceiptCanvasBlob }, { shareReceiptPng }, { profileWidthMm }] =
+        await Promise.all([
+          import('@/printing/render-receipt-canvas'),
+          import('@/printing/transport-ios-share'),
+          import('@/printing/profiles'),
+        ])
+      const widthMm = profile && profile.kind !== 'browser-a4' ? profileWidthMm(profile) : 58
+      const data = buildInvoicePrintData({ invoice, customer, settings, template })
+      const blob = await renderReceiptCanvasBlob(data, widthMm, 2)
+      await shareReceiptPng(blob, `${invoice.number}.png`)
+    } catch (e) {
+      log.error('print', 'share receipt failed', e)
+      setPrintErr(e instanceof Error ? e.message : 'Share failed.')
+    } finally {
+      setPrinting(false)
+    }
+  }
 
   return (
     <>
@@ -136,6 +217,32 @@ export default function InvoiceDetailPage() {
             value={formatMoney(outstanding, currency, locale)}
             bold
           />
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="text-sm font-medium text-[var(--color-text-muted)]">Print</h2>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={() => void printA4()} disabled={printing}>
+              Print A4
+            </Button>
+            {'bluetooth' in navigator && (
+              <Button
+                variant="secondary"
+                onClick={() => void printReceiptBt()}
+                disabled={printing}
+              >
+                Print receipt (BT)
+              </Button>
+            )}
+            <Button variant="secondary" onClick={() => void shareReceipt()} disabled={printing}>
+              Share receipt
+            </Button>
+          </div>
+          {printErr && (
+            <p className="rounded-lg bg-[var(--color-surface-2)] p-2 text-xs text-[var(--color-danger)]">
+              {printErr}
+            </p>
+          )}
         </section>
 
         <section>

@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import Dialog from '@/components/ui/Dialog'
 import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
-import Scanner from '@/components/Scanner'
 import { useActiveProducts } from '@/db/hooks'
 import { useSettings } from '@/db/hooks'
 import { formatMoney } from '@/lib/money'
 import type { Product } from '@/db/schema'
+
+// @zxing/browser is large (~700 KB). Load it only when the user opens the scanner.
+const Scanner = lazy(() => import('@/components/Scanner'))
 
 interface ProductPickerProps {
   open: boolean
@@ -100,7 +102,11 @@ export default function ProductPicker({
         </ul>
       </Dialog>
 
-      <Scanner open={scanning} onScan={handleScan} onClose={() => setScanning(false)} />
+      {scanning && (
+        <Suspense fallback={null}>
+          <Scanner open={scanning} onScan={handleScan} onClose={() => setScanning(false)} />
+        </Suspense>
+      )}
     </>
   )
 }

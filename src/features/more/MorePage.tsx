@@ -29,24 +29,28 @@ const items: MoreItem[] = [
     available: true,
   },
   {
+    to: '/templates',
     title: 'Templates',
-    description: 'Phase 7: pick + customize built-in receipt and A4 templates.',
-    available: false,
+    description: 'Customize built-in receipt and A4 invoice templates.',
+    available: true,
   },
   {
+    to: '/printers',
     title: 'Printers',
-    description: 'Phase 9-10: pair Bluetooth thermal printer, manage profiles, test print.',
-    available: false,
+    description: 'Pair a Bluetooth thermal printer, manage profiles, test print.',
+    available: true,
   },
   {
+    to: '/backup',
     title: 'Backup',
-    description: 'Phase 11: export/import full database to/from JSON.',
-    available: false,
+    description: 'Export/import full database to/from a JSON file.',
+    available: true,
   },
   {
+    to: '/diagnostics',
     title: 'Diagnostics',
-    description: 'Phase 11: SW status, IndexedDB size, log buffer.',
-    available: false,
+    description: 'Service worker, storage, capabilities, and recent log entries.',
+    available: true,
   },
 ]
 

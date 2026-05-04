@@ -32,6 +32,7 @@
     "@types/node": "^25.6.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
+    "@types/web-bluetooth": "^0.0.21",
     "@vitejs/plugin-react": "^5.2.0",
     "tailwindcss": "^4.2.4",
     "typescript": "^6.0.3",

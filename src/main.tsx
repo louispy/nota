@@ -14,6 +14,14 @@ const updateSW = registerSW({
   },
 })
 
+// Request durable IndexedDB storage. Browsers grant silently if the app is
+// installed or has high engagement; otherwise this is a harmless no-op.
+if (navigator.storage?.persist) {
+  void navigator.storage.persist().catch(() => {
+    /* ignore — diagnostics page lets the user retry */
+  })
+}
+
 const rootEl = document.getElementById('root')
 if (!rootEl) throw new Error('Missing #root element')
 

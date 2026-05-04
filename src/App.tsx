@@ -16,6 +16,11 @@ import SuppliersListPage from '@/features/suppliers/SuppliersListPage'
 import SupplierFormPage from '@/features/suppliers/SupplierFormPage'
 import InvoicesListPage from '@/features/invoices/InvoicesListPage'
 import InvoiceDetailPage from '@/features/invoices/InvoiceDetailPage'
+import TemplatesPage from '@/features/templates/TemplatesPage'
+import TemplateEditPage from '@/features/templates/TemplateEditPage'
+import PrintersPage from '@/features/printers/PrintersPage'
+import BackupPage from '@/features/backup/BackupPage'
+import DiagnosticsPage from '@/features/diagnostics/DiagnosticsPage'
 import MorePage from '@/features/more/MorePage'
 import SettingsPage from '@/features/settings/SettingsPage'
 
@@ -45,6 +50,11 @@ export default function App() {
           <Route path="suppliers/:id" element={<SupplierFormPage />} />
           <Route path="invoices" element={<InvoicesListPage />} />
           <Route path="invoices/:id" element={<InvoiceDetailPage />} />
+          <Route path="templates" element={<TemplatesPage />} />
+          <Route path="templates/:id" element={<TemplateEditPage />} />
+          <Route path="printers" element={<PrintersPage />} />
+          <Route path="backup" element={<BackupPage />} />
+          <Route path="diagnostics" element={<DiagnosticsPage />} />
           <Route path="more" element={<MorePage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
