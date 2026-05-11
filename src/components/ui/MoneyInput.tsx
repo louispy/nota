@@ -29,6 +29,10 @@ const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function MoneyI
           className,
         )}
         {...rest}
+        onFocus={(e) => {
+          rest.onFocus?.(e)
+          e.currentTarget.select()
+        }}
       />
     </div>
   )

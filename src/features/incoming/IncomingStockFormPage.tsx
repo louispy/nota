@@ -49,7 +49,7 @@ export default function IncomingStockFormPage() {
   const [submitting, setSubmitting] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
-  const currency = settings?.currency ?? 'USD'
+  const currency = settings?.currency ?? 'IDR'
   const locale = settings?.locale
   const currencySymbol = settings?.currencySymbol || getCurrencySymbol(currency, locale)
   const total = lines.reduce((s, l) => s + lineTotal(l), 0)
@@ -70,7 +70,7 @@ export default function IncomingStockFormPage() {
           name: p.name,
           unit: p.unit,
           qty: '1',
-          unitCost: fromCents(p.cost).toString(),
+          unitCost: p.cost ? fromCents(p.cost).toString() : '',
           isNew: opts.isNew,
         },
       ]
@@ -190,7 +190,7 @@ export default function IncomingStockFormPage() {
           </Link>
         }
       />
-      <div className="mx-auto max-w-2xl space-y-4 px-4 py-4">
+      <div className="mx-auto max-w-2xl space-y-4 px-4 pt-4 pb-32">
         <Field label="Supplier" hint="Optional. Type to search or add a new one.">
           <PartyPicker
             parties={suppliers}

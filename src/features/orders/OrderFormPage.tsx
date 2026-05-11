@@ -43,7 +43,7 @@ export default function OrderFormPage() {
   const [submitting, setSubmitting] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
-  const currency = settings?.currency ?? 'USD'
+  const currency = settings?.currency ?? 'IDR'
   const locale = settings?.locale
   const currencySymbol = settings?.currencySymbol || getCurrencySymbol(currency, locale)
 
@@ -70,7 +70,7 @@ export default function OrderFormPage() {
           unit: p.unit,
           stockOnHand: p.stockQty,
           qty: '1',
-          unitPrice: fromCents(p.price).toString(),
+          unitPrice: p.price ? fromCents(p.price).toString() : '',
         },
       ]
     })
@@ -168,7 +168,7 @@ export default function OrderFormPage() {
           </Link>
         }
       />
-      <div className="mx-auto max-w-2xl space-y-4 px-4 py-4">
+      <div className="mx-auto max-w-2xl space-y-4 px-4 pt-4 pb-32">
         <Field label="Customer" hint="Optional. Type to search or add a new one.">
           <PartyPicker
             parties={customers}
