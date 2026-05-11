@@ -17,7 +17,7 @@ export default function IncomingStockListPage() {
 
   const supplierName = (id?: string) => suppliers.find((s) => s.id === id)?.name
 
-  const currency = settings?.currency ?? 'USD'
+  const currency = settings?.currency ?? 'IDR'
   const locale = settings?.locale
 
   return (

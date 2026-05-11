@@ -35,7 +35,7 @@ export default function ProductsListPage() {
       )
     : products
 
-  const currency = settings?.currency ?? 'USD'
+  const currency = settings?.currency ?? 'IDR'
   const locale = settings?.locale
 
   return (
@@ -46,19 +46,19 @@ export default function ProductsListPage() {
         right={
           <>
             <Link
-              to="/stock/incoming"
-              className="text-sm text-[var(--color-text-muted)] hover:underline"
-            >
-              Receive
-            </Link>
-            <Link
               to="/stock/categories"
               className="text-sm text-[var(--color-text-muted)] hover:underline"
             >
               Categories
             </Link>
-            <Link to="/stock/products/new">
-              <Button size="sm">+ Add</Button>
+            <Link
+              to="/stock/products/new"
+              className="text-sm text-[var(--color-text-muted)] hover:underline"
+            >
+              + Product
+            </Link>
+            <Link to="/stock/incoming/new">
+              <Button size="sm">+ Receive</Button>
             </Link>
           </>
         }
@@ -81,7 +81,7 @@ export default function ProductsListPage() {
 
         {filtered.length === 0 ? (
           <p className="rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-center text-sm text-[var(--color-text-muted)]">
-            {q ? 'No matches.' : 'No products yet. Tap + Add to create one.'}
+            {q ? 'No matches.' : 'No products yet. Tap + Receive to receive stock (auto-creates products), or + Product to add one manually.'}
           </p>
         ) : (
           <ul className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">

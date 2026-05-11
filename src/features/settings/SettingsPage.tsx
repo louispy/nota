@@ -45,7 +45,7 @@ export default function SettingsPage() {
       businessPhone: '',
       businessEmail: '',
       taxId: '',
-      currency: 'USD',
+      currency: 'IDR',
       locale: '',
     },
   })
@@ -58,7 +58,7 @@ export default function SettingsPage() {
       businessPhone: settings.businessPhone ?? '',
       businessEmail: settings.businessEmail ?? '',
       taxId: settings.taxId ?? '',
-      currency: settings.currency ?? 'USD',
+      currency: settings.currency ?? 'IDR',
       locale: settings.locale ?? '',
     })
   }, [settings, reset])

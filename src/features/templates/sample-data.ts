@@ -2,7 +2,7 @@ import type { PrintData } from '@/printing/data'
 import type { Settings, Template } from '@/db/schema'
 
 export function buildSamplePrintData(template: Template, settings: Settings | undefined): PrintData {
-  const cur = settings?.currency ?? 'USD'
+  const cur = settings?.currency ?? 'IDR'
   const loc = settings?.locale
   return {
     business: {

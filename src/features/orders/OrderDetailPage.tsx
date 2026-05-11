@@ -20,7 +20,7 @@ export default function OrderDetailPage() {
   )
   const [generating, setGenerating] = useState(false)
 
-  const currency = settings?.currency ?? 'USD'
+  const currency = settings?.currency ?? 'IDR'
   const locale = settings?.locale
 
   if (order === undefined) {

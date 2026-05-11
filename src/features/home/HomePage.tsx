@@ -14,7 +14,7 @@ const quickActions = [
 
 export default function HomePage() {
   const settings = useSettings()
-  const currency = settings?.currency ?? 'USD'
+  const currency = settings?.currency ?? 'IDR'
   const locale = settings?.locale
 
   const today = useLiveQuery(async () => {

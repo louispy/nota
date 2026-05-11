@@ -34,7 +34,7 @@ export default function InvoiceDetailPage() {
       return rows.reverse()
     }, [id]) ?? []
 
-  const currency = settings?.currency ?? 'USD'
+  const currency = settings?.currency ?? 'IDR'
   const locale = settings?.locale
 
   if (invoice === undefined) {

@@ -59,7 +59,7 @@ export function seedDefaults(tx: Transaction): void {
   const settings: Settings = {
     id: 'singleton',
     businessName: 'My Business',
-    currency: 'USD',
+    currency: 'IDR',
     locale: undefined,
     defaultReceiptTemplateId: receiptTemplate.id,
     defaultA4TemplateId: a4Template.id,

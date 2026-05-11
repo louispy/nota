@@ -8,7 +8,7 @@ export function fromCents(cents: Cents): number {
   return cents / 100
 }
 
-export function formatMoney(cents: Cents, currency = 'USD', locale?: string): string {
+export function formatMoney(cents: Cents, currency = 'IDR', locale?: string): string {
   return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
@@ -20,7 +20,7 @@ export function formatMoney(cents: Cents, currency = 'USD', locale?: string): st
  * (e.g. "USD" → "$", "EUR" → "€", "IDR" → "Rp"). Falls back to the
  * currency code if the runtime can't resolve a symbol.
  */
-export function getCurrencySymbol(currency = 'USD', locale?: string): string {
+export function getCurrencySymbol(currency = 'IDR', locale?: string): string {
   try {
     const parts = new Intl.NumberFormat(locale, { style: 'currency', currency }).formatToParts(0)
     return parts.find((p) => p.type === 'currency')?.value ?? currency

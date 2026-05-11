@@ -11,7 +11,7 @@ export default function IncomingStockDetailPage() {
   const suppliers = useSuppliers() ?? []
   const row = useLiveQuery(() => (id ? db.incomingStock.get(id) : undefined), [id])
 
-  const currency = settings?.currency ?? 'USD'
+  const currency = settings?.currency ?? 'IDR'
   const locale = settings?.locale
 
   if (row === undefined) {

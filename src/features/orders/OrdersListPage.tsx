@@ -16,7 +16,7 @@ export default function OrdersListPage() {
     }) ?? []
 
   const customerName = (id?: string) => customers.find((c) => c.id === id)?.name ?? 'Walk-in'
-  const currency = settings?.currency ?? 'USD'
+  const currency = settings?.currency ?? 'IDR'
   const locale = settings?.locale
 
   return (
